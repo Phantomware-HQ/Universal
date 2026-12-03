@@ -27,11 +27,13 @@ This repository contains **proprietary, source-available software** developed an
 By accessing or downloading this repository, you agree to the following terms:
 
 ### ✅ PERMITTED USES
-* **View & Inspect:** You may view, download, and inspect the source code for personal auditing and evaluation purposes.
+
+- **View & Inspect:** You may view, download, and inspect the source code for personal auditing and evaluation purposes.
 
 ### ❌ RESTRICTIONS
-* **No Redistribution or Modifications:** You may **NOT** modify, redistribute, sublicense, or sell this source code or compiled binaries.
-* **No Derivative Works:** You may **NOT** use any part of this codebase in secondary or derivative commercial or non-commercial projects without explicit written consent from **Phantomware**.
+
+- **No Redistribution or Modifications:** You may **NOT** modify, redistribute, sublicense, or sell this source code or compiled binaries.
+- **No Derivative Works:** You may **NOT** use any part of this codebase in secondary or derivative commercial or non-commercial projects without explicit written consent from **Phantomware**.
 
 ---
 

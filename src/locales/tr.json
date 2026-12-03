@@ -51,9 +51,15 @@
     "language": "Dil",
     "startup": "Başlangıç",
     "startWithSystem": "Sistemle başlat",
+    "indexing": "Dizinleme",
+    "refreshIndex": "Uygulama ve dosya dizinini yenile",
+    "reindexing": "Yenileniyor...",
+    "indexUpdated": "Dizin yenilendi",
+    "indexError": "Dizin yenilenemedi",
     "about": "Hakkında",
     "version": "Sürüm",
     "developer": "Geliştirici",
+    "secondDeveloper": "2. Geliştirici",
     "engine": "Motor",
     "madeWith": "❤️ ile",
     "by": "tarafından yapıldı"
@@ -100,6 +106,7 @@
 },
   "common": {
     "copied": "Kopyalandı!",
+  "copyPath": "Dosya yolunu kopyala",
   "suggestions": "Öneriler",
   "metadata": "Meta Veri",
   "emojis": "Emojiler",

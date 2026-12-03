@@ -1,12 +1,7 @@
 <script>
   import { invoke } from '@tauri-apps/api/core';
   import { onMount, tick } from 'svelte';
-  import en from '../locales/en.json';
-  import tr from '../locales/tr.json';
-  import de from '../locales/de.json';
-
-  const LOCALES = { en, tr, de };
-  const LANG_NAMES = { en: 'English', tr: 'Türkçe', de: 'Deutsch' };
+  import { LOCALES, LANG_NAMES, THEMES } from '../lib/launcher-config.js';
 
   let currentLang = 'en';
   let t = LOCALES[currentLang];
@@ -17,17 +12,6 @@
     localStorage.setItem('launcher-lang', key);
     updatePlaceholders();
   }
-
-  const THEMES = {
-  blue:   { key: 'blue',   accent: '#3d7fff', accentRgb: '61,127,255',  bg1: '#0e1628', bg2: '#080d1a', glow: '30,80,200' },
-  violet: { key: 'violet', accent: '#8b5cf6', accentRgb: '139,92,246',  bg1: '#120e28', bg2: '#0a0814', glow: '90,40,180' },
-  emerald:{ key: 'emerald',accent: '#10b981', accentRgb: '16,185,129',  bg1: '#0a1e18', bg2: '#060f0d', glow: '10,120,80'  },
-  rose:   { key: 'rose',   accent: '#e5383b', accentRgb: '229,56,59',   bg1: '#1e0e0e', bg2: '#120808', glow: '180,30,30' },
-  amber:  { key: 'amber',  accent: '#f59e0b', accentRgb: '245,158,11',  bg1: '#1a1408', bg2: '#0f0c04', glow: '160,100,10' },
-  midnight:{ key: 'midnight', accent: '#1e3a5f', accentRgb: '30,58,95',  bg1: '#060d1a', bg2: '#020610', glow: '20,40,80' },
-  neon:   { key: 'neon',   accent: '#ec4899', accentRgb: '236,72,153',  bg1: '#1a0814', bg2: '#0f040a', glow: '200,50,130' },
-  arctic: { key: 'arctic', accent: '#38bdf8', accentRgb: '56,189,248',  bg1: '#081820', bg2: '#040c10', glow: '30,150,200' },
-};
 
   let currentTheme = 'blue';
   let theme = THEMES[currentTheme];
@@ -52,12 +36,14 @@
   let results = [];
   let selectedIndex = 0;
   let loading = false;
+  let reindexing = false;
   let inputEl;
   let showSettings = false;
   let showSysInfo = false;
   let showEmoji = false;
 let copiedText = '';
 let showCopied = false;
+let copiedTimer;
   let systemInfo = null;
   let recentFiles = [];
   let bodyVisible = false;
@@ -136,6 +122,22 @@ let showCopied = false;
     loading = false;
   }
 
+  async function refreshIndex() {
+    if (reindexing) return;
+    reindexing = true;
+    try {
+      const stats = await invoke('refresh_index');
+      totalApps = stats.apps;
+      totalFiles = stats.files;
+      showCopyToast(t.settings.indexUpdated);
+    } catch (e) {
+      console.error('Failed to refresh index:', e);
+      showCopyToast(`${t.settings.indexError}: ${e}`);
+    } finally {
+      reindexing = false;
+    }
+  }
+
 
   async function selectResult(item) {
     try {
@@ -143,7 +145,7 @@ let showCopied = false;
       else if (item.result_type === 'file') await invoke('open_file', { path: item.path });
       else if (item.result_type === 'web_search') await invoke('web_search', { query: item.path });
       else if (item.result_type === 'system') await invoke('system_command', { cmd: item.path });
-      else if (item.result_type === 'recent') { query = item.name; await handleInput(); return; }
+      else if (item.result_type === 'recent') await invoke('open_app', { path: item.path });
       else if (item.result_type === 'youtube_search') await invoke('youtube_search', { query: item.path });
       else if (item.result_type === 'emoji') await invoke('copy_to_clipboard', { text: item.path });
       else if (item.result_type === 'command') {
@@ -160,6 +162,17 @@ let showCopied = false;
   }
 
   function handleKeydown(e) {
+    if (typeof navigator !== 'undefined' && /Windows/i.test(navigator.userAgent)) {
+      const [modifier, key] = currentShortcut.toLowerCase().split('+');
+      const modifierPressed = modifier === 'ctrl' ? e.ctrlKey : e.altKey;
+      const keyPressed = key === 'space' ? e.code === 'Space' : e.key.toLowerCase() === key;
+      if (modifierPressed && keyPressed && !e.repeat) {
+        e.preventDefault();
+        e.stopPropagation();
+        invoke('toggle_launcher').catch(error => console.error('Failed to toggle launcher:', error));
+        return;
+      }
+    }
     if (e.key === 'Escape') { reset(); return; }
     if (showSettings || showSysInfo) return;
     if (e.key === 'ArrowDown') { e.preventDefault(); selectedIndex = Math.min(selectedIndex + 1, results.length - 1); scrollToSelected(); }
@@ -188,7 +201,6 @@ async function changeShortcut(key) {
   if (key === currentShortcut) return;
   currentShortcut = key;
   await invoke('set_shortcut', { shortcut: key });
-  alert('Kısayol kaydedildi. Değişikliğin etkili olması için uygulamayı yeniden başlatın.');
 }
 
   let autostart = true;
@@ -272,14 +284,28 @@ $: EMOJI_CATEGORIES = [
     }
   ];
 
+function showCopyToast(text) {
+  copiedText = text;
+  showCopied = true;
+  clearTimeout(copiedTimer);
+  copiedTimer = setTimeout(() => {
+    showCopied = false;
+  }, 1400);
+}
+
 async function copyEmoji(emoji) {
   try {
     await invoke('copy_to_clipboard', { text: emoji });
-    copiedText = `${emoji} ${t.common.copied || 'Kopyalandı!'}`;
-    showCopied = true;
-    setTimeout(() => {
-      showCopied = false;
-    }, 1400);
+    showCopyToast(`${emoji} ${t.common.copied || 'Kopyalandı!'}`);
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+async function copyPath(path) {
+  try {
+    await invoke('copy_to_clipboard', { text: path });
+    showCopyToast(t.common.copied || 'Kopyalandı!');
   } catch (e) {
     console.error(e);
   }
@@ -389,9 +415,17 @@ async function copyEmoji(emoji) {
             </label>
 
             <div class="settings-divider"></div>
+            <div class="settings-section-title">{t.settings.indexing}</div>
+            <button class="theme-swatch" style="--sw: var(--accent)" on:click={refreshIndex} disabled={reindexing} aria-busy={reindexing}>
+              <span class="swatch-dot" style="background:var(--accent);box-shadow:0 0 10px var(--accent)88"></span>
+              <span class="swatch-name">{reindexing ? t.settings.reindexing : t.settings.refreshIndex}</span>
+            </button>
+
+            <div class="settings-divider"></div>
             <div class="settings-section-title">{t.settings.about}</div>
-            <div class="about-row"><span class="about-key">{t.settings.version}</span><span class="about-val">Beta v1.3</span></div>
+            <div class="about-row"><span class="about-key">{t.settings.version}</span><span class="about-val">v0.5.0-beta</span></div>
             <div class="about-row"><span class="about-key">{t.settings.developer}</span><span class="about-val">Wrenchiz</span></div>
+            <div class="about-row"><span class="about-key">{t.settings.secondDeveloper}</span><span class="about-val">Wraith Yankee</span></div>
             <div class="about-row"><span class="about-key">{t.settings.engine}</span><span class="about-val">Tauri v2 + Svelte</span></div>
 
             <div class="made-with">
@@ -521,9 +555,6 @@ async function copyEmoji(emoji) {
               {/each}
             </div>
 
-            {#if showCopied}
-              <div class="copied-toast">{copiedText}</div>
-            {/if}
           </div>
         </div>
 
@@ -597,7 +628,7 @@ async function copyEmoji(emoji) {
                 {/if}
                 <div class="meta-row" style="animation-delay:80ms"><span class="meta-k">{t.metadata.type}</span><span class="meta-v">{tl(selectedItem.result_type)}</span></div>
                 {#if selectedItem.path && selectedItem.path !== selectedItem.desc}
-                  <div class="meta-row" style="animation-delay:120ms"><span class="meta-k">{t.metadata.path}</span><span class="meta-v mono">{selectedItem.path}</span></div>
+                  <div class="meta-row" style="animation-delay:120ms"><span class="meta-k">{t.metadata.path}</span><button class="meta-v mono copy-path" on:click={() => copyPath(selectedItem.path)} on:keydown={(e) => e.stopPropagation()} title={t.common.copyPath}>{selectedItem.path}</button></div>
                 {/if}
               </div>
             </div>
@@ -659,6 +690,10 @@ async function copyEmoji(emoji) {
 
     </div>
 
+    {#if showCopied}
+      <div class="copied-toast">{copiedText}</div>
+    {/if}
+
     <div class="footer">
       <span class="fhint"><kbd>↑↓</kbd> {t.footer.navigate}</span>
       <span class="fhint"><kbd>↵</kbd> {selectedItem ? al(selectedItem) : t.footer.open}</span>
@@ -702,6 +737,11 @@ async function copyEmoji(emoji) {
   justify-content: center;
   background: transparent;
 }
+
+  .launcher, .launcher * {
+    user-select: none;
+    -webkit-user-select: none;
+  }
 
   .launcher {
     width: 100%;
@@ -766,7 +806,7 @@ async function copyEmoji(emoji) {
   @keyframes gear-spin { from { transform: rotate(0deg); } to { transform: rotate(180deg); } }
 
   .input-wrap { flex: 1; position: relative; min-width: 0; }
-  .input-wrap input { width: 100%; background: none; border: none; outline: none; color: #e8eeff; font-size: 14.5px; font-weight: 400; letter-spacing: 0.01em; caret-color: var(--accent); position: relative; z-index: 1; }
+  .input-wrap input { width: 100%; background: none; border: none; outline: none; color: #e8eeff; font-size: 14.5px; font-weight: 400; letter-spacing: 0.01em; caret-color: var(--accent); position: relative; z-index: 1; user-select: text; -webkit-user-select: text; }
   .placeholder { position: absolute; left: 0; top: 50%; transform: translateY(-50%); color: rgba(180,200,255,0.28); font-size: 14.5px; pointer-events: none; user-select: none; transition: opacity 0.2s ease; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; width: 100%; }
   .placeholder.fade { opacity: 0; }
 
@@ -827,6 +867,31 @@ async function copyEmoji(emoji) {
   .meta-k { font-size: 12px; color: rgba(var(--accent-rgb), 0.32); flex-shrink: 0; padding-top: 1px; }
   .meta-v { font-size: 12px; color: rgba(200,220,255,0.72); text-align: right; word-break: break-all; }
   .meta-v.mono { font-family: 'SF Mono','Fira Code',monospace; font-size: 11px; color: rgba(var(--accent-rgb), 0.45); }
+  .copy-path { position: relative; border: 0; border-radius: 4px; padding: 3px 5px; background: transparent; font-family: inherit; cursor: pointer; transition: color 0.15s, background-color 0.15s, box-shadow 0.15s; }
+  .copy-path:hover, .copy-path:focus-visible { color: var(--accent); background: rgba(var(--accent-rgb), 0.12); box-shadow: 0 0 0 1px rgba(var(--accent-rgb), 0.25); }
+  .copy-path::after {
+    content: "";
+    position: absolute;
+    inset: -3px;
+    border-radius: 6px;
+    pointer-events: none;
+    background-image:
+      repeating-linear-gradient(90deg, var(--accent) 0 3px, transparent 3px 6px),
+      repeating-linear-gradient(90deg, var(--accent) 0 3px, transparent 3px 6px),
+      repeating-linear-gradient(0deg, var(--accent) 0 3px, transparent 3px 6px),
+      repeating-linear-gradient(0deg, var(--accent) 0 3px, transparent 3px 6px);
+    background-position: 0 0, 0 100%, 0 0, 100% 0;
+    background-size: 100% 1px, 100% 1px, 1px 100%, 1px 100%;
+    background-repeat: no-repeat;
+    opacity: 0;
+  }
+  .copy-path:hover::after, .copy-path:focus-visible::after {
+    opacity: 1;
+    animation: copy-path-border-flow 0.55s linear infinite;
+  }
+  @keyframes copy-path-border-flow {
+    to { background-position: 6px 0, -6px 100%, 0 -6px, 100% 6px; }
+  }
 
   .search-logo {
   width: 24px;
@@ -885,6 +950,7 @@ async function copyEmoji(emoji) {
   .theme-grid { display: flex; flex-direction: column; gap: 4px; margin-bottom: 4px; }
   .theme-swatch { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 9px; border: 1px solid rgba(255,255,255,0.06); background: rgba(255,255,255,0.03); cursor: pointer; color: rgba(220,235,255,0.65); font-size: 13px; font-family: inherit; transition: background 0.15s, border-color 0.15s, transform 0.1s; animation: slide-in 0.22s cubic-bezier(0.34,1.2,0.64,1) both; }
   .theme-swatch:hover { background: rgba(255,255,255,0.07); border-color: rgba(var(--sw), 0.35); transform: translateX(3px); color: #fff; }
+  .theme-swatch:disabled { opacity: 0.65; cursor: wait; transform: none; }
   .theme-swatch.active { background: rgba(var(--accent-rgb), 0.1); border-color: rgba(var(--accent-rgb), 0.35); color: #fff; }
   .swatch-dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; transition: transform 0.2s; }
   .theme-swatch:hover .swatch-dot, .theme-swatch.active .swatch-dot { transform: scale(1.25); }

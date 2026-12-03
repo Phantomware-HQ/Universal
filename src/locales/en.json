@@ -51,9 +51,15 @@
     "language": "Language",
     "startup": "Startup",
     "startWithSystem": "Start with system",
+    "indexing": "Indexing",
+    "refreshIndex": "Refresh app and file index",
+    "reindexing": "Refreshing...",
+    "indexUpdated": "Index refreshed",
+    "indexError": "Index refresh failed",
     "about": "About",
     "version": "Version",
     "developer": "Developer",
+    "secondDeveloper": "2nd Developer",
     "engine": "Engine",
     "madeWith": "Made with ❤️",
     "by": "by"
@@ -100,6 +106,7 @@
 },
   "common": {
     "copied": "Copied!",
+  "copyPath": "Copy file path",
   "suggestions": "Suggestions",
   "metadata": "Metadata",
   "emojis": "Emojis",

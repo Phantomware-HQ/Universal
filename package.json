@@ -1,6 +1,6 @@
 {
-  "name": "tauri-appuniversal-launcher",
-  "version": "0.1.0",
+  "name": "universal-launcher",
+  "version": "0.5.0-beta",
   "description": "",
   "type": "module",
   "scripts": {

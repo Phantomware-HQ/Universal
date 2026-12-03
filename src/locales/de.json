@@ -51,9 +51,15 @@
     "language": "Sprache",
     "startup": "Autostart",
     "startWithSystem": "Mit System starten",
+    "indexing": "Indizierung",
+    "refreshIndex": "App- und Dateiindex aktualisieren",
+    "reindexing": "Wird aktualisiert...",
+    "indexUpdated": "Index aktualisiert",
+    "indexError": "Index konnte nicht aktualisiert werden",
     "about": "Über",
     "version": "Version",
     "developer": "Entwickler",
+    "secondDeveloper": "2. Entwickler",
     "engine": "Engine",
     "madeWith": "Gemacht mit ❤️",
     "by": "von"
@@ -100,6 +106,7 @@
 },
   "common": {
     "copied": "Kopiert!",
+  "copyPath": "Dateipfad kopieren",
   "suggestions": "Vorschläge",
   "metadata": "Metadaten",
   "emojis": "Emojis",
