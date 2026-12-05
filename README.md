@@ -28,7 +28,7 @@ Made With ❤️ by **Phantomware**
 
 # Phantomware Official Website
 
-> **Official Website:** [https://phantomware.netlify.app/](https://phantomware.netlify.app/)
+> **Official Website:** [https://phantomware.org](https://phantomware.org)
 
 ---
 
