@@ -7,8 +7,8 @@ Made With ❤️ by **Phantomware**
 > **Developer:** Wrenchiz  
 > **2nd Developer:** Wraith Yankee  
 > **Version:** v0.5.0-beta  
-> **Download for Windows (Portable):** [Universal Launcher Beta v0.5.0-beta for Windows (Portable)](https://github.com/Phantomware-HQ/Universal/releases/download/v0.5.0-beta/Universal_Launcher_v0_5_0_beta_Windows_Portable.zip)  
-> **Download for Linux (Portable):** [Universal Launcher Beta v0.5.0-beta for Linux (Portable)](https://github.com/Phantomware-HQ/Universal/releases/download/v0.5.0-beta/Universal_Launcher_v0_5_0_beta_Linux_Portable.zip)
+> **Download for Windows (Portable):** [Universal Launcher Beta v0.5.0-beta for Windows (Portable)](https://github.com/Phantomware-Studio/Universal/releases/download/v0.5.0-beta/Universal_Launcher_v0_5_0_beta_Windows_Portable.zip)  
+> **Download for Linux (Portable):** [Universal Launcher Beta v0.5.0-beta for Linux (Portable)](https://github.com/Phantomware-Studio/Universal/releases/download/v0.5.0-beta/Universal_Launcher_v0_5_0_beta_Linux_Portable.zip)
 
 ---
 
